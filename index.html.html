@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Edénica — Mesas</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f0e8;min-height:100vh;color:#2c2c2c}
+.app{max-width:480px;margin:0 auto;padding:14px}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #ddd8cc}
+.header-title{font-size:18px;font-weight:600;color:#1B4332}
+.header-sub{font-size:12px;color:#888;margin-top:2px}
+.clock{font-size:13px;color:#666;text-align:right}
+.tabs{display:flex;gap:5px;margin-bottom:16px}
+.tab{flex:1;padding:8px 4px;border:1px solid #ccc;border-radius:10px;font-size:12px;font-weight:600;background:#fff;color:#888;cursor:pointer;text-align:center;transition:all .15s}
+.tab.active{background:#1B4332;color:#fff;border-color:#1B4332}
+.section-label{font-size:11px;color:#999;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.mesas-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.mesa{background:#fff;border:1px solid #ddd;border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;transition:all .15s;position:relative;-webkit-tap-highlight-color:transparent}
+.mesa:active{transform:scale(.96)}
+.mesa.ocupada{border-color:#1B4332;background:#edf7f2}
+.mesa.selected{border:2px solid #1B4332;background:#e0f2ea}
+.mesa-num{font-size:20px;font-weight:600;color:#2c2c2c;line-height:1}
+.mesa-estado{font-size:10px;color:#999;margin-top:4px}
+.mesa.ocupada .mesa-estado{color:#1B4332;font-weight:600}
+.mesa-total{font-size:11px;color:#1B4332;font-weight:700;margin-top:3px}
+.mesa-dot{width:7px;height:7px;border-radius:50%;background:#C0392B;position:absolute;top:8px;right:8px}
+.pedido-header{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd}
+.pedido-mesa-name{font-size:16px;font-weight:600;color:#1B4332}
+.pedido-back{font-size:13px;color:#1B4332;cursor:pointer;font-weight:600;padding:6px 10px;background:#edf7f2;border-radius:8px}
+.menu-section{margin-bottom:14px}
+.menu-cat{font-size:11px;color:#999;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.menu-item{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;background:#fff;border:1px solid #ddd;border-radius:10px;margin-bottom:6px;-webkit-tap-highlight-color:transparent}
+.item-name{font-size:13px;color:#2c2c2c;font-weight:500}
+.item-price{font-size:12px;color:#888;margin-top:2px}
+.item-add{width:30px;height:30px;border-radius:50%;background:#1B4332;color:#fff;border:none;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pedido-list{margin-bottom:12px}
+.pedido-empty{text-align:center;padding:24px 16px;color:#aaa;font-size:13px}
+.pedido-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #eee}
+.row-qty{min-width:24px;height:24px;background:#edf7f2;border-radius:5px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#1B4332;flex-shrink:0}
+.row-name{flex:1;font-size:13px;color:#2c2c2c}
+.row-price{font-size:13px;font-weight:600;color:#2c2c2c;white-space:nowrap}
+.row-del{background:#fff;border:1px solid #ddd;color:#C0392B;cursor:pointer;font-size:15px;padding:0;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.total-bar{background:#1B4332;border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.total-label{font-size:13px;color:rgba(255,255,255,.75)}
+.total-amount{font-size:24px;font-weight:700;color:#fff}
+.btn-cerrar{width:100%;margin-top:8px;padding:13px;background:#C0392B;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+/* historial */
+.hist-resumen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.hist-stat{background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px;text-align:center}
+.hist-stat-val{font-size:20px;font-weight:700;color:#1B4332}
+.hist-stat-lbl{font-size:11px;color:#999;margin-top:2px}
+.hist-empty{text-align:center;padding:32px 16px;color:#aaa;font-size:14px}
+.hist-card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:14px;margin-bottom:10px}
+.hist-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.hist-mesa{font-size:14px;font-weight:700;color:#1B4332}
+.hist-hora{font-size:12px;color:#999}
+.hist-item-row{display:flex;justify-content:space-between;font-size:12px;color:#555;padding:3px 0;border-bottom:1px solid #f0f0f0}
+.hist-item-row:last-child{border-bottom:none}
+.hist-total-row{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#2c2c2c;margin-top:8px;padding-top:8px;border-top:1px solid #ddd}
+.btn-limpiar{width:100%;margin-top:12px;padding:11px;background:#fff;color:#C0392B;border:1px solid #C0392B;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer}
+/* configurar */
+.cfg-section{background:#fff;border:1px solid #ddd;border-radius:12px;margin-bottom:14px;overflow:hidden}
+.cfg-section-header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #eee;background:#f9f7f3}
+.cfg-section-title{font-size:13px;font-weight:700;color:#1B4332}
+.btn-agregar{font-size:12px;font-weight:600;color:#1B4332;background:#edf7f2;border:1px solid #1B4332;border-radius:8px;padding:5px 10px;cursor:pointer}
+.cfg-item{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #f0f0f0}
+.cfg-item:last-child{border-bottom:none}
+.cfg-input-name{flex:1;border:1px solid #ddd;border-radius:8px;padding:7px 10px;font-size:13px;color:#2c2c2c;background:#fff;min-width:0}
+.cfg-input-name:focus{outline:none;border-color:#1B4332}
+.cfg-price-wrap{display:flex;align-items:center;gap:3px;background:#f4f4f4;border:1px solid #ddd;border-radius:8px;padding:0 8px;height:34px;flex-shrink:0}
+.cfg-price-prefix{font-size:12px;color:#888}
+.cfg-input-price{width:72px;border:none;background:transparent;padding:0 4px;font-size:13px;color:#2c2c2c;text-align:right}
+.cfg-input-price:focus{outline:none}
+.btn-eliminar{width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid #ddd;color:#C0392B;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-guardar-cfg{width:100%;margin-top:4px;padding:13px;background:#1B4332;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:16px}
+.cfg-saved-msg{text-align:center;font-size:13px;color:#1B4332;font-weight:600;padding:8px;display:none}
+/* overlay */
+.resumen-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:100}
+.resumen-card{background:#fff;border-radius:18px 18px 0 0;padding:20px;width:100%;max-width:480px;max-height:80vh;overflow-y:auto}
+.resumen-title{font-size:17px;font-weight:700;color:#1B4332;margin-bottom:4px}
+.resumen-sub{font-size:13px;color:#888;margin-bottom:16px}
+.resumen-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee;font-size:14px}
+.resumen-total{display:flex;justify-content:space-between;padding:14px 0 10px;font-size:17px;font-weight:700;color:#1B4332}
+.btn-confirmar{width:100%;padding:13px;background:#1B4332;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-top:8px}
+.btn-cancelar-res{width:100%;padding:11px;background:#fff;color:#888;border:1px solid #ddd;border-radius:10px;font-size:13px;cursor:pointer;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title">Edénica</div>
+      <div class="header-sub">Sistema de mesas</div>
+    </div>
+    <div class="clock" id="clock"></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('mesas')" id="tab-mesas">Mesas</div>
+    <div class="tab" onclick="showTab('pedido')" id="tab-pedido">Pedido</div>
+    <div class="tab" onclick="showTab('historial')" id="tab-historial">Historial</div>
+    <div class="tab" onclick="showTab('config')" id="tab-config">Menú</div>
+  </div>
+
+  <!-- MESAS -->
+  <div id="view-mesas">
+    <div class="section-label">Toca una mesa para tomar pedido</div>
+    <div class="mesas-grid" id="mesas-grid"></div>
+  </div>
+
+  <!-- PEDIDO -->
+  <div id="view-pedido" style="display:none">
+    <div class="pedido-header">
+      <div>
+        <div class="pedido-mesa-name" id="pedido-mesa-name">Mesa —</div>
+        <div style="font-size:12px;color:#999">Agrega ítems del menú</div>
+      </div>
+      <div class="pedido-back" onclick="showTab('mesas')">← Mesas</div>
+    </div>
+    <div id="menu-pedido-sections"></div>
+    <div class="section-label" style="margin-top:4px">Pedido actual</div>
+    <div class="pedido-list" id="pedido-list"></div>
+    <div class="total-bar">
+      <div class="total-label">Total</div>
+      <div class="total-amount" id="total-amount">$0</div>
+    </div>
+    <button class="btn-cerrar" onclick="abrirResumen()">Cerrar mesa y cobrar</button>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div id="view-historial" style="display:none">
+    <div class="section-label">Cierres de hoy</div>
+    <div class="hist-resumen">
+      <div class="hist-stat">
+        <div class="hist-stat-val" id="hist-num-mesas">0</div>
+        <div class="hist-stat-lbl">Mesas cobradas</div>
+      </div>
+      <div class="hist-stat">
+        <div class="hist-stat-val" id="hist-total-dia">$0</div>
+        <div class="hist-stat-lbl">Total del día</div>
+      </div>
+    </div>
+    <div id="hist-lista"></div>
+    <button class="btn-limpiar" onclick="limpiarHistorial()">Limpiar historial del día</button>
+  </div>
+
+  <!-- CONFIGURAR MENÚ -->
+  <div id="view-config" style="display:none">
+    <div class="section-label">Edita ítems, precios y categorías</div>
+    <div id="cfg-sections"></div>
+    <div class="cfg-saved-msg" id="cfg-saved-msg">✓ Menú guardado</div>
+    <button class="btn-guardar-cfg" onclick="guardarMenu()">Guardar cambios</button>
+  </div>
+</div>
+
+<!-- OVERLAY RESUMEN -->
+<div class="resumen-overlay" id="resumen-overlay" style="display:none">
+  <div class="resumen-card">
+    <div class="resumen-title" id="res-title">Resumen</div>
+    <div class="resumen-sub" id="res-sub"></div>
+    <div id="res-items"></div>
+    <div class="resumen-total"><span>Total a cobrar</span><span id="res-total"></span></div>
+    <button class="btn-confirmar" onclick="confirmarCierre()">Confirmar cobro y liberar mesa</button>
+    <button class="btn-cancelar-res" onclick="cerrarResumen()">Cancelar</button>
+  </div>
+</div>
+
+<script>
+const MENU_DEFAULT = [
+  {cat:"Menú del día", items:[
+    {id:1,name:"Menú Reset & Detox — Lunes",price:16000},
+    {id:2,name:"Menú Skin & Glow — Martes",price:16000},
+    {id:3,name:"Menú Brain Power — Miércoles",price:16000},
+    {id:4,name:"Menú Inmunidad — Jueves",price:16000},
+    {id:5,name:"Menú Energía Duradera — Viernes",price:16000},
+  ]},
+  {cat:"Bebidas", items:[
+    {id:6,name:"Jugo natural",price:4000},
+    {id:7,name:"Agua con gas",price:2500},
+    {id:8,name:"Infusión caliente",price:3500},
+  ]},
+  {cat:"Postres", items:[
+    {id:9,name:"Postre saludable del día",price:5000},
+    {id:10,name:"Galletas naturales",price:3000},
+  ]}
+];
+
+const MENU_KEY = 'edenica_menu_v1';
+let nextId = 100;
+
+function loadMenu(){
+  try{
+    const saved = localStorage.getItem(MENU_KEY);
+    if(saved) return JSON.parse(saved);
+  }catch(e){}
+  return JSON.parse(JSON.stringify(MENU_DEFAULT));
+}
+
+function saveMenuData(data){
+  try{localStorage.setItem(MENU_KEY, JSON.stringify(data));}catch(e){}
+}
+
+let MENU = loadMenu();
+
+const NUM_MESAS=10;
+let mesas={};
+let mesaActiva=null;
+for(let i=1;i<=NUM_MESAS;i++) mesas[i]={items:[]};
+
+function fmt(n){return '$'+Math.round(n).toLocaleString('es-CO')}
+function getTotal(id){return mesas[id].items.reduce((s,it)=>s+it.price*it.qty,0)}
+
+// HISTORIAL
+function hoyKey(){return 'edenica_hist_'+new Date().toISOString().slice(0,10)}
+function getHistorial(){try{return JSON.parse(localStorage.getItem(hoyKey())||'[]');}catch(e){return[];}}
+function guardarCierre(mesaId,items,total){
+  const hist=getHistorial();
+  hist.push({
+    mesa:mesaId,
+    hora:new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}),
+    items:items.map(it=>({name:it.name,qty:it.qty,subtotal:it.price*it.qty})),
+    total
+  });
+  try{localStorage.setItem(hoyKey(),JSON.stringify(hist));}catch(e){}
+}
+function limpiarHistorial(){
+  if(confirm('¿Borrar todo el historial de hoy?')){
+    try{localStorage.removeItem(hoyKey());}catch(e){}
+    renderHistorial();
+  }
+}
+function renderHistorial(){
+  const hist=getHistorial();
+  const totalDia=hist.reduce((s,h)=>s+h.total,0);
+  document.getElementById('hist-num-mesas').textContent=hist.length;
+  document.getElementById('hist-total-dia').textContent=fmt(totalDia);
+  const el=document.getElementById('hist-lista');
+  if(!hist.length){el.innerHTML='<div class="hist-empty">Sin cierres registrados hoy</div>';return;}
+  el.innerHTML=[...hist].reverse().map(h=>`
+    <div class="hist-card">
+      <div class="hist-card-header"><div class="hist-mesa">Mesa ${h.mesa}</div><div class="hist-hora">${h.hora}</div></div>
+      ${h.items.map(it=>`<div class="hist-item-row"><span>${it.qty}× ${it.name}</span><span>${fmt(it.subtotal)}</span></div>`).join('')}
+      <div class="hist-total-row"><span>Total cobrado</span><span>${fmt(h.total)}</span></div>
+    </div>`).join('');
+}
+
+// MESAS
+function renderMesas(){
+  const g=document.getElementById('mesas-grid');
+  g.innerHTML='';
+  for(let i=1;i<=NUM_MESAS;i++){
+    const ocupada=mesas[i].items.length>0;
+    const sel=mesaActiva===i;
+    const total=getTotal(i);
+    const d=document.createElement('div');
+    d.className='mesa'+(ocupada?' ocupada':'')+(sel?' selected':'');
+    d.innerHTML=(ocupada?'<div class="mesa-dot"></div>':'')+
+      `<div class="mesa-num">${i}</div>`+
+      `<div class="mesa-estado">${ocupada?'Ocupada':'Libre'}</div>`+
+      (ocupada?`<div class="mesa-total">${fmt(total)}</div>`:'');
+    d.onclick=()=>selectMesa(i);
+    g.appendChild(d);
+  }
+}
+
+function selectMesa(id){
+  mesaActiva=id;
+  document.getElementById('pedido-mesa-name').textContent=`Mesa ${id}`;
+  renderMenuPedido();
+  renderPedido();
+  showTab('pedido');
+}
+
+function renderMenuPedido(){
+  const el=document.getElementById('menu-pedido-sections');
+  el.innerHTML='';
+  MENU.forEach(sec=>{
+    const wrap=document.createElement('div');
+    wrap.className='menu-section';
+    wrap.innerHTML=`<div class="menu-cat">${sec.cat}</div>`;
+    sec.items.forEach(item=>{
+      const d=document.createElement('div');
+      d.className='menu-item';
+      d.innerHTML=`<div><div class="item-name">${item.name}</div><div class="item-price">${fmt(item.price)}</div></div><button class="item-add" onclick="addItem(${item.id})">+</button>`;
+      wrap.appendChild(d);
+    });
+    el.appendChild(wrap);
+  });
+}
+
+function addItem(itemId){
+  const item=MENU.flatMap(s=>s.items).find(x=>x.id===itemId);
+  if(!item)return;
+  const pedido=mesas[mesaActiva].items;
+  const ex=pedido.find(x=>x.id===itemId);
+  if(ex){ex.qty++;}else{pedido.push({...item,qty:1});}
+  renderPedido();
+  renderMesas();
+}
+
+function removeItem(itemId){
+  const pedido=mesas[mesaActiva].items;
+  const idx=pedido.findIndex(x=>x.id===itemId);
+  if(idx>-1){pedido[idx].qty>1?pedido[idx].qty--:pedido.splice(idx,1);}
+  renderPedido();
+  renderMesas();
+}
+
+function renderPedido(){
+  const pedido=mesas[mesaActiva].items;
+  const el=document.getElementById('pedido-list');
+  el.innerHTML=!pedido.length
+    ?'<div class="pedido-empty">Sin ítems aún — agrega algo del menú</div>'
+    :pedido.map(it=>`<div class="pedido-row"><div class="row-qty">${it.qty}</div><div class="row-name">${it.name}</div><div class="row-price">${fmt(it.price*it.qty)}</div><button class="row-del" onclick="removeItem(${it.id})">−</button></div>`).join('');
+  document.getElementById('total-amount').textContent=fmt(getTotal(mesaActiva));
+}
+
+function abrirResumen(){
+  if(!mesaActiva)return;
+  const pedido=mesas[mesaActiva].items;
+  if(!pedido.length){alert('No hay ítems en esta mesa.');return;}
+  const total=getTotal(mesaActiva);
+  document.getElementById('res-title').textContent=`Mesa ${mesaActiva}`;
+  document.getElementById('res-sub').textContent=`Cierre ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`;
+  document.getElementById('res-items').innerHTML=pedido.map(it=>`<div class="resumen-row"><span>${it.qty}× ${it.name}</span><span>${fmt(it.price*it.qty)}</span></div>`).join('');
+  document.getElementById('res-total').textContent=fmt(total);
+  document.getElementById('resumen-overlay').style.display='flex';
+}
+
+function cerrarResumen(){document.getElementById('resumen-overlay').style.display='none';}
+
+function confirmarCierre(){
+  const pedido=mesas[mesaActiva].items;
+  guardarCierre(mesaActiva,pedido,getTotal(mesaActiva));
+  mesas[mesaActiva].items=[];
+  mesaActiva=null;
+  cerrarResumen();
+  renderMesas();
+  showTab('mesas');
+}
+
+// CONFIGURAR MENÚ
+function renderConfig(){
+  const el=document.getElementById('cfg-sections');
+  el.innerHTML='';
+  MENU.forEach((sec,si)=>{
+    const wrap=document.createElement('div');
+    wrap.className='cfg-section';
+    wrap.innerHTML=`<div class="cfg-section-header">
+      <input value="${sec.cat}" class="cfg-input-name" style="font-weight:700;font-size:13px;color:#1B4332;border-color:#c8e6d8" onchange="MENU[${si}].cat=this.value">
+      <button class="btn-agregar" onclick="agregarItem(${si})">+ Agregar ítem</button>
+    </div>`;
+    sec.items.forEach((item,ii)=>{
+      const row=document.createElement('div');
+      row.className='cfg-item';
+      row.innerHTML=`
+        <input class="cfg-input-name" value="${item.name}" placeholder="Nombre del ítem" onchange="MENU[${si}].items[${ii}].name=this.value">
+        <div class="cfg-price-wrap">
+          <span class="cfg-price-prefix">$</span>
+          <input class="cfg-input-price" type="number" value="${item.price}" min="0" step="500" onchange="MENU[${si}].items[${ii}].price=parseInt(this.value)||0">
+        </div>
+        <button class="btn-eliminar" onclick="eliminarItem(${si},${ii})">×</button>`;
+      wrap.appendChild(row);
+    });
+    el.appendChild(wrap);
+  });
+}
+
+function agregarItem(si){
+  MENU[si].items.push({id:nextId++,name:"Nuevo ítem",price:0});
+  renderConfig();
+}
+
+function eliminarItem(si,ii){
+  if(MENU[si].items.length<=1){alert('Debe quedar al menos un ítem en la categoría.');return;}
+  MENU[si].items.splice(ii,1);
+  renderConfig();
+}
+
+function guardarMenu(){
+  // Leer valores actuales de los inputs antes de guardar
+  const inputs=document.querySelectorAll('#cfg-sections .cfg-item');
+  let gi=0;
+  MENU.forEach((sec,si)=>{
+    sec.items.forEach((item,ii)=>{
+      const row=inputs[gi];
+      if(row){
+        item.name=row.querySelector('.cfg-input-name').value||item.name;
+        item.price=parseInt(row.querySelector('.cfg-input-price').value)||0;
+      }
+      gi++;
+    });
+  });
+  saveMenuData(MENU);
+  const msg=document.getElementById('cfg-saved-msg');
+  msg.style.display='block';
+  setTimeout(()=>msg.style.display='none',2000);
+}
+
+function showTab(tab){
+  ['mesas','pedido','historial','config'].forEach(t=>{
+    document.getElementById('view-'+t).style.display=t===tab?'block':'none';
+    document.getElementById('tab-'+t).className='tab'+(t===tab?' active':'');
+  });
+  if(tab==='mesas')renderMesas();
+  if(tab==='historial')renderHistorial();
+  if(tab==='config')renderConfig();
+}
+
+function updateClock(){
+  document.getElementById('clock').textContent=new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+}
+
+renderMesas();
+updateClock();
+setInterval(updateClock,30000);
+</script>
+</body>
+</html>
